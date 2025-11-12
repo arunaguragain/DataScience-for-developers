@@ -1,0 +1,75 @@
+library(tidyverse)
+library(ggplot2)
+
+# Summary statistics for House Prices
+summary(cleanHousePrices)
+
+# Line graph for average house prices by year
+ggplot(cleanHousePrices, aes(x = year, y = price, color = country)) +
+  geom_line(stat = "summary", fun = "mean") +  # Show the average price per year
+  labs(title = "Average House Prices from 2021-2024", x = "Year", y = "Average Price") +
+  theme_minimal()
+
+# Boxplot for House Prices in South Yorkshire by District (log-transformed prices)
+ggplot(cleanHousePrices %>% filter(country == "SOUTH YORKSHIRE"), aes(x = district, y = price, fill = district)) +
+  geom_boxplot(outlier.colour = "red") +  # Highlight outliers in red
+  labs(title = "House Price Distribution in South Yorkshire by District", x = "District", y = "Price") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) +  # Rotate x-axis labels for better readability
+  scale_fill_viridis_d() +  # Use a readable color palette
+  scale_y_log10()  # Apply log scale to the y-axis (price)
+
+# Boxplot for House Prices in West Yorkshire by District (log-transformed prices)
+ggplot(cleanHousePrices %>% filter(country == "WEST YORKSHIRE"), aes(x = district, y = price, fill = district)) +
+  geom_boxplot(outlier.colour = "red") +  # Highlight outliers in red
+  labs(title = "House Price Distribution in West Yorkshire by District", x = "District", y = "Price") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) +  # Rotate x-axis labels for better readability
+  scale_fill_viridis_d() +  # Use a readable color palette
+  scale_y_log10()  # Apply log scale to the y-axis (price)
+
+# Bar chart for average house prices in 2023 for South Yorkshire
+ggplot(cleanHousePrices %>% filter(year == 2023 & country == "SOUTH YORKSHIRE"), aes(x = district, y = price, fill = district)) +
+  geom_bar(stat = "summary", fun = "mean", position = "dodge") +  # Bar chart for average price
+  labs(title = "Average House Prices in 2023 by District (South Yorkshire)", 
+       x = "District", 
+       y = "Average House Price (£)") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) +  # Rotate x-axis labels for better readability
+  scale_fill_viridis_d()  # Use a readable color palette
+
+# Bar chart for average house prices in 2023 for West Yorkshire
+ggplot(cleanHousePrices %>% filter(year == 2023 & country == "WEST YORKSHIRE"), aes(x = district, y = price, fill = district)) +
+  geom_bar(stat = "summary", fun = "mean", position = "dodge") +  # Bar chart for average price
+  labs(title = "Average House Prices in 2023 by District (West Yorkshire)", 
+       x = "District", 
+       y = "Average House Price (£)") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) +  # Rotate x-axis labels for better readability
+  scale_fill_viridis_d()  # Use a readable color palette
+
+
+
+colnames(Broadband_cleaned)
+# Bar chart for download speeds by Town in South Yorkshire
+ggplot(Broadband_cleaned %>% filter(region == "SOUTH YORKSHIRE"), aes(x = town, y = avg_download, fill = town)) +
+  geom_bar(stat = "summary", fun = "mean", position = "dodge") +  # Bar chart for average download speed
+  labs(title = "Average Download Speed by Town (South Yorkshire)", 
+       x = "Town", 
+       y = "Average Download Speed (Mbps)") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) +  # Rotate x-axis labels for better readability
+  scale_fill_viridis_d()  # Use a readable color palette
+
+# Bar chart for download speeds by Town in West Yorkshire
+ggplot(Broadband_cleaned %>% filter(region == "WEST YORKSHIRE"), aes(x = town, y = avg_download, fill = town)) +
+  geom_bar(stat = "summary", fun = "mean", position = "dodge") +  # Bar chart for average download speed
+  labs(title = "Average Download Speed by Town (West Yorkshire)", 
+       x = "Town", 
+       y = "Average Download Speed (Mbps)") +
+  theme_minimal() +
+  theme(axis.text.x = element_text(angle = 45, hjust = 1)) +  # Rotate x-axis labels for better readability
+  scale_fill_viridis_d()  # Use a readable color palette
+
+
+

@@ -1,0 +1,267 @@
+library(tidyverse)    # Loading library
+
+# Loading all housing data and defining the column names 
+HousePrices2021 = read_csv("C:\\Users\\hp\\Desktop\\DataScienceAssignment\\Obtained_Data\\House_Pricing\\pp-2021.csv")
+colnames(HousePrices2021)
+colnames(HousePrices2021) = c("transaction_id", "price", "date_of_transfer", "postcode", 
+                              "property_type", "is_new_build", "tenure_type", "address_line", 
+                              "secondary_line", "street", "locality", "town", "district", 
+                              "country", "category_type", "record_status")
+
+HousePrices2022 = read_csv("C:\\Users\\hp\\Desktop\\DataScienceAssignment\\Obtained_Data\\House_Pricing\\pp-2022.csv")
+colnames(HousePrices2022) = c("transaction_id", "price", "date_of_transfer", "postcode", 
+                              "property_type", "is_new_build", "tenure_type", "address_line", 
+                              "secondary_line", "street", "locality", "town", "district", 
+                              "country", "category_type", "record_status")
+
+HousePrices2023 = read_csv("C:\\Users\\hp\\Desktop\\DataScienceAssignment\\Obtained_Data\\House_Pricing\\pp-2023.csv")
+colnames(HousePrices2023) = c("transaction_id", "price", "date_of_transfer", "postcode", 
+                              "property_type", "is_new_build", "tenure_type", "address_line", 
+                              "secondary_line", "street", "locality", "town", "district", 
+                              "country", "category_type", "record_status")
+
+HousePrices2024 = read_csv("C:\\Users\\hp\\Desktop\\DataScienceAssignment\\Obtained_Data\\House_Pricing\\pp-2024.csv")
+colnames(HousePrices2024) = c("transaction_id", "price", "date_of_transfer", "postcode", 
+                              "property_type", "is_new_build", "tenure_type", "address_line", 
+                              "secondary_line", "street", "locality", "town", "district", 
+                              "country", "category_type", "record_status")
+
+# Merging all House Price Data by matching on "transaction_id" or other identifiers
+HousePrices = bind_rows(HousePrices2021, HousePrices2022, HousePrices2023, HousePrices2024)
+
+# Remove duplicates based on transaction_id to keep unique records
+HousePrices = distinct(HousePrices, transaction_id, .keep_all = TRUE)
+
+# Filter for South and West Yorkshire and clean the data
+cleanHousePrices = HousePrices %>%
+  filter(country %in% c("SOUTH YORKSHIRE", "WEST YORKSHIRE")) %>%
+  mutate(shortpostcode = sub(" .*", "", postcode)) %>%
+  mutate(year = substring(date_of_transfer, 1, 4)) %>%
+  arrange(country) %>%
+  select(postcode, shortpostcode, price, year, property_type, country, district)
+
+# Ensure 'price' is numeric (in case it's read as character)
+cleanHousePrices$price = as.numeric(cleanHousePrices$price)
+
+# Check for any missing values in 'price' and remove rows with missing prices
+cleanHousePrices = cleanHousePrices %>%
+  filter(!is.na(price))  # Remove rows with missing 'price'
+
+# Convert 'year' to numeric explicitly (in case it's read as a character)
+cleanHousePrices$year = as.numeric(cleanHousePrices$year)
+
+# Check if there are any missing values in the 'year' column and remove rows with missing 'year'
+cleanHousePrices = cleanHousePrices %>%
+  filter(!is.na(year))  # Remove rows with missing 'year'
+
+# Saving the cleaned data set in csv file 
+write.csv(cleanHousePrices, "C:/Users/hp/Desktop/DataScienceAssignment/Cleaned_Data/cleanHousePrices.csv")
+
+# Checking the first 10 rows of the cleaned dataset
+head(cleanHousePrices, 10)
+
+
+
+PopulationData = read_csv("C:/Users/hp/Desktop/DataScienceAssignment/Obtained_Data/Population2011_1656567141570.csv")
+PopulationData = PopulationData %>%  
+  mutate(shortpostcode =  sub(" .*", "", Postcode)) %>% 
+  group_by(shortpostcode) %>%
+  summarise_at(vars(Population), list(Population2011 = sum)) %>% 
+  mutate(Population2012 = 1.00695353132322269 * Population2011) %>%
+  mutate(Population2013 = 1.00669740535540783 * Population2012) %>%
+  mutate(Population2014 = 1.00736463978721671 * Population2013) %>%
+  mutate(Population2015 = 1.00792367505802859 * Population2014) %>%
+  mutate(Population2016 = 1.00757874492811929 * Population2015) %>%
+  mutate(Population2017 = 1.00679374473924223 * Population2016) %>%
+  mutate(Population2018 = 1.00605929132212552 * Population2017) %>%
+  mutate(Population2019 = 1.00561255390388033 * Population2018) %>%
+  mutate(Population2020 = 1.00561255390388033 * Population2019) %>%
+  mutate(Population2021 = 1.005425 * Population2020) %>%
+  mutate(Population2022 = 1.004920 * Population2021) %>%
+  mutate(Population2023 = 1.004510 * Population2022) %>%
+  mutate(Population2024 = 1.004220 * Population2023) %>% 
+  distinct(shortpostcode, .keep_all = TRUE) %>% 
+select(shortpostcode,Population2021,Population2022,Population2023,Population2024)
+Towns = HousePrices %>%
+  filter(county=="SOUTH YORKSHIRE"|county=="WEST YORKSHIRE") %>% 
+  mutate(shortpostcode = sub(" .*", "", postcode)) %>% 
+  left_join(PopulationData,by = "shortpostcode") %>% 
+  select(shortpostcode,town,district,county,Population2021,Population2022,Population2023,Population2024) %>% 
+  group_by(shortpostcode) %>% 
+  filter(row_number()==1) %>% 
+  arrange(county)
+write.csv(Towns, "C:/Users/hp/Desktop/DataScienceAssignment/Cleaned_Data/Towns.csv")
+head(Towns, 10)
+
+
+
+PostcodeLSOA = read_csv("C:/Users/hp/Desktop/DataScienceAssignment/Obtained_Data/Postcode to LSOA.csv")
+PostcodeLSOA_cleaned = PostcodeLSOA %>%
+  rename(
+    postcode = pcds,         # Full postcode
+    lsoa_code = lsoa11cd,    # LSOA code
+    lsoa_name = lsoa11nm     # LSOA name
+  ) %>%
+  mutate(postcode = str_trim(postcode)) %>%  # Remove extra spaces
+  filter(!is.na(postcode) & postcode != "") %>%  # Remove blanks
+  distinct()  # Keep unique rows only
+write.csv(PostcodeLSOA_cleaned, "C:/Users/hp/Desktop/DataScienceAssignment/Cleaned_Data/PostcodeLSOA_cleaned.csv")
+head(PostcodeLSOA_cleaned , 10)
+
+
+#loading the broadband data set  
+Broadband_performance = read_csv("C:/Users/hp/Desktop/DataScienceAssignment/Obtained_Data/Broadband _Speed/201805_fixed_pc_performance_r03.csv")
+colnames(Broadband_performance) 
+
+#Selecting useful columns
+Broadband_performance_cleaned =  Broadband_performance %>%
+  select(
+    postcode = `postcode`,
+    avg_download = `Average download speed (Mbit/s)`,
+    avg_upload = `Average upload speed (Mbit/s)`
+  ) %>%
+  mutate(shortpostcode =  str_trim(substr(postcode, 1, 4))) %>%
+  distinct(shortpostcode, .keep_all = TRUE)  # Ensure no duplicate postcodes
+
+
+#grouping and summarizing by shortpostcode
+Broadband_performance_cleaned = Broadband_performance_cleaned %>%
+  group_by(shortpostcode) %>%
+  summarise(
+    avg_download = mean(avg_download, na.rm = TRUE),
+    avg_upload = mean(avg_upload, na.rm = TRUE)
+  )
+head(Broadband_performance_cleaned, 10)
+
+
+#loading the broadband data set 
+Broadband_coverage = read_csv("C:/Users/hp/Desktop/DataScienceAssignment/Obtained_Data/Broadband _Speed/201809_fixed_pc_coverage_r01.csv")
+#Selecting useful columns
+Broadband_coverage_cleaned = Broadband_coverage %>%
+  select(
+    postcode = postcode,
+    superfast = "SFBB availability (% premises)",
+    ultrafast = "UFBB availability (% premises)",
+    fttp = "FTTP availability (% premises)" 
+  ) %>%
+  mutate(
+    shortpostcode = str_trim(substr(postcode, 1, 4))) %>%
+  distinct(shortpostcode, .keep_all = TRUE) 
+
+
+#grouping and summarizing by shortpostcode
+Broadband_coverage_cleaned = Broadband_coverage_cleaned %>%
+  group_by(shortpostcode) %>%
+  summarise(
+    superfast = mean(superfast, na.rm = TRUE),
+    ultrafast = mean(ultrafast, na.rm = TRUE),
+    fttp = mean(fttp, na.rm = TRUE)
+  )
+head(Broadband_coverage_cleaned, 10)
+
+# Merge broadband speed and coverage datasets on shortpostcode
+Broadband_cleaned = Broadband_performance_cleaned %>%
+  left_join(Broadband_coverage_cleaned, by = "shortpostcode")
+
+# Example of how to create a region column based on shortpostcode
+Broadband_cleaned = Broadband_cleaned %>%
+  mutate(region = case_when(
+    str_starts(shortpostcode, "S") ~ "SOUTH YORKSHIRE",  # Assuming postcodes starting with 'S' belong to South Yorkshire
+    str_starts(shortpostcode, "W") ~ "WEST YORKSHIRE",  # Assuming postcodes starting with 'W' belong to West Yorkshire
+    TRUE ~ "Other"  # Any other postcodes could be categorized as "Other"
+  ))
+
+
+Broadband_cleaned = Broadband_cleaned %>%
+  drop_na(shortpostcode, avg_download, avg_upload, superfast, ultrafast, fttp) 
+
+# Save the merged dataset
+write.csv(Broadband_cleaned, "C:/Users/hp/Desktop/DataScienceAssignment/Cleaned_Data/Broadband_Cleaned.csv")
+
+head(Broadband_cleaned, 10)
+
+
+
+
+#loading the crime data set
+south_yorkshire_crime= read_csv("C:/Users/hp/Desktop/DataScienceAssignment/Obtained_Data/Crime/2025-04-south-yorkshire-street.csv")
+colnames(south_yorkshire_crime)
+west_yorkshire_crime = read.csv("C:/Users/hp/Desktop/DataScienceAssignment/Obtained_Data/Crime/2025-04-west-yorkshire-street.csv")
+colnames(west_yorkshire_crime)
+
+# Add region column
+south_yorkshire_crime = south_yorkshire_crime %>%
+  mutate(region = "South Yorkshire") %>% 
+  rename(
+    Crime.ID = `Crime ID`,
+    Reported.by = `Reported by`,
+    Falls.within = `Falls within`,
+    LSOA.code = `LSOA code`,
+    LSOA.name = `LSOA name`,
+    Crime.type = `Crime type`,
+    Last.outcome.category = `Last outcome category`
+  )
+west_yorkshire_crime = west_yorkshire_crime %>%
+  mutate(region = "West Yorkshire")
+
+Cleaned_crime = bind_rows(south_yorkshire_crime, west_yorkshire_crime) %>%
+  group_by(region, Month) %>%
+  summarise(total_crimes = n(), .groups = "drop")
+head(Cleaned_crime)
+#saving the cleaned data set in csv file 
+write.csv(Cleaned_crime, "C:/Users/hp/Desktop/DataScienceAssignment/Cleaned_Data/Cleaned_crime.csv")
+
+
+
+
+
+# Helper function to safely read and unify columns as character, add metadata
+safe_read_csv = function(file, year) {
+  read_csv(file, show_col_types = FALSE, guess_max = 10000) %>%
+    mutate(across(everything(), as.character)) %>%  # Convert all columns to character
+    mutate(Year = year, SourceFile = basename(file))  # Add Year and SourceFile metadata
+}
+
+# Listing files for each year
+school_files_2021 = list.files("C:/Users/hp/Desktop/DataScienceAssignment/Obtained_Data/School dataset/2021-2022", full.names = TRUE, pattern = ".csv$")
+school_files_2022 = list.files("C:/Users/hp/Desktop/DataScienceAssignment/Obtained_Data/School dataset/2022-2023", full.names = TRUE, pattern = ".csv$")
+school_files_2023 = list.files("C:/Users/hp/Desktop/DataScienceAssignment/Obtained_Data/School dataset/2023-2024", full.names = TRUE, pattern = ".csv$")
+
+# Reading and combining files per year
+SchoolData1 = map_df(school_files_2021, ~ safe_read_csv(.x, "2021-2022"))
+SchoolData2 = map_df(school_files_2022, ~ safe_read_csv(.x, "2022-2023"))
+SchoolData3 = map_df(school_files_2023, ~ safe_read_csv(.x, "2023-2024"))
+
+# Combining all years into one dataframe
+SchoolData = bind_rows(SchoolData1, SchoolData2, SchoolData3)
+
+# Columns to convert back to numeric
+numeric_cols = c(
+  "time_period", "trust_uid", "trust_companies_house_number", "trust_ukprn",
+  "numinst_matptinc", "numinst_converter", "lea", "estab", "urn", "iclose",
+  "cohort", "cohort_20", "cohort_19", "tabks2", "tab1618", "tpup", "sene4",
+  "sen_all4", "senk4", "la", "laestab", "isprimary", "issecondary",
+  "ispost16", "agelow", "agehigh"
+)
+
+# Converting these columns back to numeric where they exist
+SchoolData = SchoolData %>%
+  mutate(across(all_of(intersect(numeric_cols, names(SchoolData))), as.numeric))
+
+# Clean percentage columns (e.g., PFSM6CLA1A_INMAT) by removing "%" and converting to numeric
+SchoolData = SchoolData %>%
+  mutate(
+    PFSM6CLA1A_INMAT = as.numeric(gsub("%", "", PFSM6CLA1A_INMAT)) / 100,
+    PNOTFSM6CLA1A_INMAT = as.numeric(gsub("%", "", PNOTFSM6CLA1A_INMAT)) / 100
+  )
+
+SchoolData_cleaned = SchoolData %>%
+  mutate(shortpostcode = sub(" .*", "", PCODE)) %>%
+  filter(shortpostcode %in% Towns$shortpostcode) %>%
+  select(where(~ any(!is.na(.)))) %>%
+  drop_na(shortpostcode) %>% 
+  distinct(shortpostcode, .keep_all = TRUE)  # Remove duplicate shortpostcodes
+
+# Save the cleaned school data
+write_csv(SchoolData_cleaned, "C:/Users/hp/Desktop/DataScienceAssignment/Cleaned_Data/CombinedSchoolData_Cleaned.csv")
+
